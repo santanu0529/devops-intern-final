@@ -31,62 +31,10 @@ jobs:
         with:
           dockerfile: app/Dockerfile
 
-  build:
-    name: Build Docker Image
+  build-test-publish:
+    name: Build, Test and Publish Docker Image
     runs-on: ubuntu-24.04
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Build image
-        run: |
-          docker build \
-            --build-arg BUILD_SHA=${{ github.sha }} \
-            -t devops-nginx:${{ github.sha }} \
-            ./app
-
-  test:
-    name: Test Docker Container
-    runs-on: ubuntu-24.04
-    needs: build
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Build test image
-        run: |
-          docker build \
-            --build-arg BUILD_SHA=${{ github.sha }} \
-            -t devops-nginx:test \
-            ./app
-
-      - name: Run container
-        run: |
-          docker run -d \
-            --name devops-nginx-test \
-            -p 8080:8080 \
-            devops-nginx:test
-
-      - name: Wait for application
-        run: |
-          for i in $(seq 1 20); do
-            if curl -fsS http://localhost:8080/healthz; then
-              exit 0
-            fi
-            sleep 2
-          done
-          exit 1
-
-      - name: Run health check
-        run: ./scripts/healthcheck.sh http://localhost:8080/
-
-  publish:
-    name: Publish Image to GHCR
-    runs-on: ubuntu-24.04
-    needs: [lint, build, test]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: lint
 
     permissions:
       contents: read
@@ -96,18 +44,53 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Log in to GHCR
+      - name: Define image name
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/nginx-app" >> "$GITHUB_ENV"
+
+      - name: Build Docker image once
+        run: |
+          docker build \
+            --build-arg BUILD_SHA=${{ github.sha }} \
+            -t "$IMAGE:${{ github.sha }}" \
+            ./app
+
+      - name: Run container for testing
+        run: |
+          docker run -d \
+            --name devops-nginx-test \
+            -p 8080:8080 \
+            "$IMAGE:${{ github.sha }}"
+
+      - name: Wait for application health
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8080/healthz; then
+              echo "Application health check passed."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Application failed to become healthy."
+          docker logs devops-nginx-test
+          exit 1
+
+      - name: Run project health-check script
+        run: |
+          ./scripts/healthcheck.sh http://localhost:8080/healthz
+
+      - name: Remove test container
+        if: always()
+        run: docker rm -f devops-nginx-test || true
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           echo "${{ github.token }}" | docker login ghcr.io \
             -u "${{ github.actor }}" --password-stdin
 
-      - name: Build and push image
+      - name: Publish the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/nginx-app"
-          docker build \
-            --build-arg BUILD_SHA=${{ github.sha }} \
-            -t "$IMAGE:${{ github.sha }}" \
-            -t "$IMAGE:latest" \
-            ./app
           docker push "$IMAGE:${{ github.sha }}"
-          docker push "$IMAGE:latest"
