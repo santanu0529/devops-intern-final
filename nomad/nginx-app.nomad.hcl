@@ -1,6 +1,6 @@
 variable "image_tag" {
-  type    = string
-  default = "latest"
+  type        = string
+  description = "Docker image tag to deploy, preferably the Git commit SHA."
 }
 
 job "nginx-app" {
