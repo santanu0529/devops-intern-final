@@ -1,6 +1,6 @@
 # End-to-End DevOps Automation & Monitoring Platform
 
-![CI](https://github.com/santanu0529/devops-intern-final/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/santanu0529/end-to-end-devops-automation-monitoring-platform/actions/workflows/ci.yml/badge.svg)
 
 An end-to-end DevOps project demonstrating containerization, CI/CD automation, application deployment, service discovery, health monitoring, and centralized log collection.
 
@@ -92,7 +92,7 @@ This project demonstrates how a containerized web application can be built, test
 ## Project Structure
 
 ```text
-devops-intern-final/
+end-to-end-devops-automation-monitoring-platform/
 │
 ├── .github/
 │   └── workflows/
@@ -206,7 +206,7 @@ The project uses GitHub Actions to automate validation, image building, testing,
 
 **Published image:**
 
-`ghcr.io/santanu0529/devops-intern-final/nginx-app`
+`ghcr.io/santanu0529/end-to-end-devops-automation-monitoring-platform/nginx-app`
 
 The image is published with `latest` and commit SHA tags.
 
@@ -517,7 +517,7 @@ docker logs loki
 
 **GitHub Release:**
 
-https://github.com/santanu0529/devops-intern-final/releases/tag/v1.0.0
+https://github.com/santanu0529/end-to-end-devops-automation-monitoring-platform/releases/tag/v1.0.1
 
 ## Author
 

@@ -44,7 +44,7 @@ job "nginx-app" {
       shutdown_delay = "5s"
 
       config {
-        image = "ghcr.io/santanu0529/devops-intern-final/nginx-app:${var.image_tag}"
+        image = "ghcr.io/santanu0529/end-to-end-devops-automation-monitoring-platform/nginx-app:${var.image_tag}"
         ports = ["http"]
       }
 
